@@ -34,11 +34,13 @@ and backup restore from the welcome screen.
 
 ## Play Console status
 
-The browser connection was unavailable. Internal upload, version-code availability,
-Play’s optimization scores, and the pre-launch report are pending. Production
-promotion requires approval after the internal results are available.
+Published version 8 to internal testing on November 26, 2026. Play Console shows
+**Available to internal testers** and confirms the ReTrace mapping is attached.
+Play rated DEX optimization **High** and reported 97% obfuscation and 2.42 MB
+of uncompressed DEX. The optimization and shrinking percentages were blank.
+The pre-launch report remains unverified.
 
-[Cat Care internal testing](https://play.google.com/console/u/0/developers/8460748010140158851/app/4974189825752315200/tracks/4699764146893467561?tab=releases)
+[Cat Care internal release](https://play.google.com/console/u/0/developers/8460748010140158851/app/4974446923927300781/tracks/4701027572839862558/releases/7/details)
 
 ## Internal release notes
 
