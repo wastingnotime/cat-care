@@ -36,7 +36,10 @@ jobs:
           sdkmanager_path=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
           test -x "$sdkmanager_path"
           "$sdkmanager_path" 'system-images;android-35;google_apis;x86_64'
-          echo no | "$(dirname "$sdkmanager_path")/avdmanager" create avd -n cat-care -k 'system-images;android-35;google_apis;x86_64' --force
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$(dirname "$sdkmanager_path")/avdmanager" create avd -n cat-care -d pixel_2 -k 'system-images;android-35;google_apis;x86_64' --force
+          test -f "$ANDROID_AVD_HOME/cat-care.ini"
           trap 'cat /tmp/cat-care-emulator.log 2>/dev/null || true' EXIT
           "$ANDROID_HOME/emulator/emulator" -avd cat-care -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > /tmp/cat-care-emulator.log 2>&1 &
           timeout 120 adb wait-for-device
