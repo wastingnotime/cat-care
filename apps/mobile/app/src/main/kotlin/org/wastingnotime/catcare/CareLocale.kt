@@ -19,16 +19,7 @@ import java.util.Locale
 import org.json.JSONObject
 
 object AppLanguage {
-    fun choice(context: Context): String =
-        if (Build.VERSION.SDK_INT >= 33) {
-            context
-                .getSystemService(LocaleManager::class.java)
-                .applicationLocales
-                .toLanguageTags()
-                .ifEmpty { "system" }
-        } else
-            context.getSharedPreferences("appearance", 0).getString("language", "system")
-                ?: "system"
+    fun choice(context: Context): String = careLanguageChoice(context)
 
     fun context(base: Context): Context {
         if (Build.VERSION.SDK_INT >= 33) return base
@@ -104,34 +95,6 @@ internal fun historySourceDate(details: String?): String? =
         }
         .getOrNull()
 
-/** Locale controls presentation; all persisted dates/times remain ISO with explicit zones. */
-object CareDates {
-    fun date(value: String, locale: Locale): String =
-        if (value.isEmpty()) ""
-        else
-            LocalDate.parse(value)
-                .format(
-                    DateTimeFormatter.ofPattern(
-                        if (locale.language == "pt") "dd/MM/uuuu" else "MM/dd/uuuu",
-                        locale,
-                    )
-                )
-
-    fun time(value: String, locale: Locale, use24Hour: Boolean): String =
-        if (value.isEmpty()) ""
-        else
-            LocalTime.parse(value)
-                .format(DateTimeFormatter.ofPattern(if (use24Hour) "HH:mm" else "h:mm a", locale))
-
-    fun moment(value: Instant, locale: Locale, zone: ZoneId, use24Hour: Boolean): String {
-        val local = value.atZone(zone)
-        val pattern =
-            (if (locale.language == "pt") "dd/MM/uuuu" else "MM/dd/uuuu") +
-                if (use24Hour) " HH:mm" else " h:mm a"
-        return local.format(DateTimeFormatter.ofPattern(pattern, locale))
-    }
-}
-
 fun categoryLabel(category: String): Int =
     when (category) {
         "Alimentação",
@@ -145,8 +108,6 @@ fun categoryLabel(category: String): Int =
         else -> R.string.category_other
     }
 
-val Categories = listOf("Alimentação", "Higiene", "Medicação", "Veterinário", "Outro")
-val RecordTypes = listOf("measurement", "feeding", "medication", "hygiene", "care", "observation")
 
 fun typeLabel(type: String): Int =
     when (type) {

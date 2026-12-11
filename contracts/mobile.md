@@ -262,3 +262,12 @@ access is granted. Normal updates retain settings and access. Android reinstalls
 require restoring a file and granting folder access again. There is no merge or undo; the preview tells the owner to back up
 current data first. Restore refreshes selection and reconciles local reminders.
 Backup files and full exports are interchangeable within this format/size limit.
+
+## Shared Android care service
+
+The public `apps/mobile/care-core` Gradle build supplies the Android care
+service. Android clients read care snapshots, submit typed edits, and handle
+validation issues and results. The library owns the device-local care store,
+backup and reminder implementation. Activities, Compose, editor drafts, and
+presentation state belong to the consuming app. Downstream builds pin a
+reviewed public commit.

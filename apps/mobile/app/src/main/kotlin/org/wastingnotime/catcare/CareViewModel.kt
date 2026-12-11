@@ -42,7 +42,7 @@ data class CareMessage(
 class CareViewModel(
     application: Application,
     private val saved: SavedStateHandle,
-    private val store: CareStore,
+    private val service: CareService,
 ) : AndroidViewModel(application) {
     private val preferences = application.getSharedPreferences("MainActivity", 0)
     private val mutableSnapshot = MutableStateFlow(CareSnapshot())
@@ -69,20 +69,16 @@ class CareViewModel(
     }
 
     private fun reload(completedTaskId: String? = null) {
-        val cats = store.cats()
-        val history = cats.associate { it.id to store.history(it.id) }
-        val comments = history.values.flatten().associate { it.id to store.comments(it.id) }
-
-        mutableSnapshot.value =
-            CareSnapshot(
-                cats,
-                store.tasks(null),
-                history,
-                comments,
-                cats.associate { it.id to store.summary(it.id, Instant.now()) },
-                true,
-                completedTaskId,
-            )
+        val data = service.snapshot()
+        mutableSnapshot.value = CareSnapshot(
+            data.cats,
+            data.tasks,
+            data.history,
+            data.comments,
+            data.summaries,
+            true,
+            completedTaskId,
+        )
         CareReminders.sync(getApplication())
         val backups = CareBackups(getApplication())
         runCatching { backups.ensureScheduled() }
@@ -320,85 +316,27 @@ class CareViewModel(
     fun saveEditor() {
         val values = Bundle(draft.value)
         fun value(key: String) = values.getString(key).orEmpty()
-        fun interval(unit: String): Int {
-            if (value("repeatMode") != unit) return 0
-            val number = value("interval").toIntOrNull()
-            careRequire(number != null && number > 0, CareIssue.RECURRENCE)
-            return number!!
-        }
-        fun scheduled() =
-            CareRules.due(value("dueDate"), value("dueTime"), ZoneId.of(value("zone")))
         runAction {
-            val result =
-                withContext(Dispatchers.IO) {
-                    val target = values.getString("target")
-                    val task =
-                        target
-                            ?.let { id -> store.tasks(null).find { it.id == id } }
-                            ?.copy(version = values.getInt("version"))
-                    fun requireTask() = task ?: throw CareValidation(CareIssue.TASK_MISSING)
-                    fun chosenCat(): String = CareRules.required(value("cat"), CareIssue.CAT)
-                    when (value("kind")) {
-                        "cat" ->
-                            store.saveCat(
-                                target,
-                                value("name"),
-                                value("birth"),
-                                value("adoption"),
-                                value("coat"),
-                            )
-                        "task" -> {
-                            careRequire(target == null || task != null, CareIssue.TASK_MISSING)
-                            store.saveTask(
-                                chosenCat(),
-                                task,
-                                value("title"),
-                                value("category"),
-                                scheduled(),
-                                interval("days"),
-                                interval("months"),
-                                if (task != null && scheduled() == task.due) task.zone
-                                else value("zone"),
-                            )
-                            null
-                        }
-                        "record", "observation" -> {
-                            store.record(
-                                chosenCat(),
-                                value("type"),
-                                value("description"),
-                                CareRules.occurrence(
-                                    value("dueDate"),
-                                    value("dueTime"),
-                                    ZoneId.of(value("zone")),
-                                    Instant.now(),
-                                ),
-                            )
-                        }
-                        "comment" -> {
-                            store.comment(requireNotNull(target), value("description"))
-                            target
-                        }
-                        "defer" -> {
-                            store.transition(requireTask(), "deferred", scheduled())
-                            null
-                        }
-                        "complete" -> {
-                            val completed = requireTask()
-                            store.transition(completed, "completed", "")
-                            CareRules.successor(completed.due, completed.days, completed.months, ZoneId.of(completed.zone))
-                        }
-                        "cancel" -> {
-                            store.transition(requireTask(), "cancelled", "")
-                            null
-                        }
-                        "delete" -> {
-                            store.delete(target)
-                            null
-                        }
-                        else -> error("Unknown editor")
-                    }
-                }
+            val command = CareEdit(
+                kind = CareEditKind.valueOf(value("kind").uppercase()),
+                target = values.getString("target"),
+                version = values.getInt("version"),
+                adoption = value("adoption"),
+                birth = value("birth"),
+                cat = value("cat"),
+                category = value("category"),
+                coat = value("coat"),
+                description = value("description"),
+                dueDate = value("dueDate"),
+                dueTime = value("dueTime"),
+                interval = value("interval"),
+                name = value("name"),
+                repeatMode = value("repeatMode"),
+                title = value("title"),
+                type = value("type"),
+                zone = value("zone"),
+            )
+            val result = withContext(Dispatchers.IO) { service.save(command) }
             // A committed mutation must not be resubmitted if refreshing the UI fails.
             saved["draft"] = Bundle()
             saved["draftBaseline"] = null
@@ -471,7 +409,7 @@ class CareViewModel(
             try {
                 withContext(Dispatchers.IO) {
                     val bytes =
-                        store.export(scope.takeUnless { it == "*" }).toByteArray(Charsets.UTF_8)
+                        service.export(scope.takeUnless { it == "*" }).toByteArray(Charsets.UTF_8)
                     requireNotNull(
                             getApplication<Application>()
                                 .contentResolver
@@ -582,7 +520,7 @@ class CareViewModel(
         try {
             withContext(Dispatchers.IO) {
                 val file = java.io.File(requireNotNull(saved.get<String>("restoreFile")))
-                store.restore(file.readText())
+                service.restore(file.readText())
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -611,6 +549,6 @@ class CareViewModel(
     }
 
     override fun onCleared() {
-        store.close()
+        service.close()
     }
 }

@@ -13,7 +13,7 @@ playwright-report/
 # Android/Gradle local state and build outputs
 .gradle/
 .kotlin/
-apps/mobile/local.properties
+apps/mobile/**/local.properties
 apps/mobile/**/build/
 
 .kotlin/

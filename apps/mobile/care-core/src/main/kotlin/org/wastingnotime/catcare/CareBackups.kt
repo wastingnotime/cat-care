@@ -15,10 +15,14 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlinx.coroutines.*
 
-internal data class BackupStatus(val enabled: Boolean, val lastSuccess: Long, val failed: Boolean, val folder: String? = null, val needsAccess: Boolean = false)
+data class BackupStatus(val enabled: Boolean, val lastSuccess: Long, val failed: Boolean, val folder: String? = null, val needsAccess: Boolean = false)
 
 /** User-authorized document-tree access; the Android device-backup service stays disabled. */
-internal class CareBackups(private val context: Context) {
+class CareBackups(private val context: Context) {
+    private val prefix = context.packageManager.getApplicationInfo(context.packageName, android.content.pm.PackageManager.GET_META_DATA).metaData?.getString("catCareBackupPrefix") ?: "cat-care"
+    private val pendingPattern = Regex("^${prefix}-pending-[0-9a-f-]{36}\\.tmp$")
+    private val completedPattern = Regex("^${prefix}-auto-\\d{8}-\\d{6}-\\d{3}-[0-9a-f-]{36}\\.json$")
+
     val preferences = context.getSharedPreferences("care_backups", Context.MODE_PRIVATE)
     fun status(): BackupStatus {
         val selected = preferences.getString("folder", null)
@@ -67,12 +71,12 @@ internal class CareBackups(private val context: Context) {
         try {
             val folder = folder(Uri.parse(selected))
             folder.listFiles().filter {
-                it.isFile && it.name?.matches(PENDING) == true &&
+                it.isFile && it.name?.matches(pendingPattern) == true &&
                     it.lastModified() > 0 && it.lastModified() < System.currentTimeMillis() - 24 * 60 * 60 * 1000L
             }.forEach { check(it.delete()) }
             val timestamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").withZone(ZoneOffset.UTC).format(Instant.now())
-            val name = "cat-care-auto-$timestamp-${UUID.randomUUID()}.json"
-            val pending = requireNotNull(folder.createFile("application/octet-stream", "cat-care-pending-${UUID.randomUUID()}.tmp"))
+            val name = "${prefix}-auto-$timestamp-${UUID.randomUUID()}.json"
+            val pending = requireNotNull(folder.createFile("application/octet-stream", "${prefix}-pending-${UUID.randomUUID()}.tmp"))
             try {
                 val json = org.json.JSONObject(CareStore(context).use { it.export(null) }).apply {
                     getJSONObject("settings").put("backup_last_success", System.currentTimeMillis()).put("backup_failed", false)
@@ -86,7 +90,7 @@ internal class CareBackups(private val context: Context) {
                 throw error
             }
             // Only this app's completed backup names participate in retention.
-            folder.listFiles().filter { it.isFile && it.name?.matches(COMPLETED) == true }
+            folder.listFiles().filter { it.isFile && it.name?.matches(completedPattern) == true }
                 .sortedByDescending { it.name }.drop(7).forEach { check(it.delete()) }
             check(preferences.edit().putLong("last_success", System.currentTimeMillis()).putBoolean("failed", false).commit())
         } catch (error: Exception) {
@@ -102,8 +106,7 @@ internal class CareBackups(private val context: Context) {
         private val lock = Any()
         private const val JOB_ID = 23001
         private const val FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        private val PENDING = Regex("^cat-care-pending-[0-9a-f-]{36}\\.tmp$")
-        private val COMPLETED = Regex("^cat-care-auto-\\d{8}-\\d{6}-\\d{3}-[0-9a-f-]{36}\\.json$")
+
     }
 }
 

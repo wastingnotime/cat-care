@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
     private val model: CareViewModel by viewModels {
         viewModelFactory {
             initializer {
-                CareViewModel(application, createSavedStateHandle(), CareStore(application))
+                CareViewModel(application, createSavedStateHandle(), CareService(application))
             }
         }
     }

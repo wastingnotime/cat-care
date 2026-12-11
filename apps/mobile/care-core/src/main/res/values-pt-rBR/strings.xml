@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_channel">Cuidados agendados</string>
+    <string name="reminder_near">Cuidado próximo · %1$s</string>
+    <string name="reminder_due">Cuidado pendente · %1$s</string>
+</resources>

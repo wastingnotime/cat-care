@@ -7,7 +7,7 @@ import java.time.ZonedDateTime
 import org.json.JSONObject
 
 /** A validated full-data snapshot. Scoped exports are deliberately not replacement backups. */
-internal class CareBackupDocument private constructor(val tables: Map<String, List<ContentValues>>, val settings: JSONObject?) {
+class CareBackupDocument private constructor(internal val tables: Map<String, List<ContentValues>>, val settings: JSONObject?) {
     fun count(table: String) = tables.getValue(table).size
 
     companion object {
@@ -59,7 +59,7 @@ internal class CareBackupDocument private constructor(val tables: Map<String, Li
                     when (table) {
                         "cats" -> {
                             CareRules.profile(str("name"), str("birth"), str("adoption"))
-                            CatCoat.fromId(str("coat"))
+                            requireCareCoat(str("coat"))
                         }
                         "tasks" -> {
                             require(str("title").isNotBlank() && str("category") in Categories)

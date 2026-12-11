@@ -11,11 +11,11 @@ import org.json.JSONObject
 internal object CareBackupSettings {
     fun snapshot(context: Context): JSONObject {
         val appearance = context.getSharedPreferences("appearance", 0)
-        val reminders = CareReminders.preferences(context)
+        val reminders = careReminderPreferences(context)
         val backups = CareBackups(context).preferences
         return JSONObject()
             .put("theme", appearance.getString("theme", "system"))
-            .put("language", AppLanguage.choice(context))
+            .put("language", careLanguageChoice(context))
             .put("reminders_enabled", reminders.getBoolean("enabled", true))
             .put("reminder_minutes", reminders.getLong("minutes", 60))
             .put("backup_folder", backups.getString("folder", null) ?: JSONObject.NULL)
@@ -44,7 +44,7 @@ internal object CareBackupSettings {
         check(context.getSharedPreferences("appearance", 0).edit()
             .putString("theme", value.getString("theme"))
             .putString("language", value.getString("language")).commit())
-        check(CareReminders.preferences(context).edit().clear()
+        check(careReminderPreferences(context).edit().clear()
             .putBoolean("enabled", value.getBoolean("reminders_enabled"))
             .putLong("minutes", value.getLong("reminder_minutes")).commit())
         val backups = CareBackups(context)

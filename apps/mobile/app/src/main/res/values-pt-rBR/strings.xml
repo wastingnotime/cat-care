@@ -246,9 +246,6 @@
     <string name="reminder_timing">Um lembrete também é enviado no horário agendado. O Android pode atrasar a entrega para economizar bateria.</string>
     <string name="reminder_permission">Permitir notificações</string>
     <string name="reminder_setup">Ativar lembretes em Configurações</string>
-    <string name="reminder_channel">Cuidados agendados</string>
-    <string name="reminder_near">Cuidado próximo · %1$s</string>
-    <string name="reminder_due">Cuidado pendente · %1$s</string>
     <string name="share_card">Compartilhar cartão</string>
     <string name="theme_system">Tema do aparelho</string>
     <string name="historical_date">Data informada: %1$s (horário não informado)</string>
