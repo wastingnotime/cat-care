@@ -7,3 +7,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "CatCareOffline"
 include(":app")
+
+includeBuild("care-core")

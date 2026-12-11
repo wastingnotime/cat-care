@@ -213,7 +213,7 @@ class CareStore(private val context: Context, name: String = "cat-care.db") :
         coat: String,
     ): String {
         CareRules.profile(name, birth, adoption)
-        CatCoat.fromId(coat)
+        requireCareCoat(coat)
         val cat = existing ?: id()
         transaction { db ->
             val values =

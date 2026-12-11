@@ -238,9 +238,6 @@
     <string name="reminder_timing">A reminder is also sent when care is due. Android may delay delivery to save battery.</string>
     <string name="reminder_permission">Allow notifications</string>
     <string name="reminder_setup">Enable reminders in Settings</string>
-    <string name="reminder_channel">Scheduled care</string>
-    <string name="reminder_near">Care coming up · %1$s</string>
-    <string name="reminder_due">Care due · %1$s</string>
     <string name="share_card">Share card</string>
     <string name="theme_system">Device theme</string>
     <string name="historical_date">Reported date: %1$s (time not provided)</string>
