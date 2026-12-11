@@ -187,4 +187,3 @@ class CareReminderReceiver : BroadcastReceiver() {
         }
     }
 }
-
