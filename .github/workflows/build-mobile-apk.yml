@@ -29,8 +29,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: SQLite and Compose tests on Android 35
         run: |
-          sdkmanager 'system-images;android-35;google_apis;x86_64'
-          echo no | avdmanager create avd -n cat-care -k 'system-images;android-35;google_apis;x86_64' --force
+          sdkmanager_path=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          test -x "$sdkmanager_path"
+          "$sdkmanager_path" 'system-images;android-35;google_apis;x86_64'
+          echo no | "$(dirname "$sdkmanager_path")/avdmanager" create avd -n cat-care -k 'system-images;android-35;google_apis;x86_64' --force
           "$ANDROID_HOME/emulator/emulator" -avd cat-care -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > /tmp/cat-care-emulator.log 2>&1 &
           adb wait-for-device
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
