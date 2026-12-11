@@ -31,4 +31,3 @@ object CareDates {
         return local.format(DateTimeFormatter.ofPattern(pattern, locale))
     }
 }
-

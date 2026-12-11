@@ -23,4 +23,3 @@ fun careLanguageChoice(context: Context): String =
         } else
             context.getSharedPreferences("appearance", 0).getString("language", "system")
                 ?: "system"
-
