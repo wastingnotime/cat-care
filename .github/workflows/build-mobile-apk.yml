@@ -37,8 +37,9 @@ jobs:
           test -x "$sdkmanager_path"
           "$sdkmanager_path" 'system-images;android-35;google_apis;x86_64'
           echo no | "$(dirname "$sdkmanager_path")/avdmanager" create avd -n cat-care -k 'system-images;android-35;google_apis;x86_64' --force
+          trap 'cat /tmp/cat-care-emulator.log 2>/dev/null || true' EXIT
           "$ANDROID_HOME/emulator/emulator" -avd cat-care -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > /tmp/cat-care-emulator.log 2>&1 &
-          adb wait-for-device
+          timeout 120 adb wait-for-device
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           adb shell settings put global airplane_mode_on 1
           adb shell svc wifi disable
