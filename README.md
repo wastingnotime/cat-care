@@ -2,6 +2,9 @@
 
 Cat Care is a calm care companion for individual cat owners.
 
+The [Cat Care site](https://wastingnotime.org/cat-care/) has walkthroughs in
+English and Brazilian Portuguese. See [site development](apps/site/README.md).
+
 The Android version works offline and has one actor: the owner.
 Care data is stored on the device; core use requires no server or sign-in.
 Veterinarian workspaces and collaboration are outside its scope. See

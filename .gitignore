@@ -17,3 +17,7 @@ apps/mobile/**/local.properties
 apps/mobile/**/build/
 
 .kotlin/
+
+/node_modules/
+/.cloudflare/
+/dist/
