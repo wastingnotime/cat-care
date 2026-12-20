@@ -365,7 +365,6 @@ class CareComposeTest {
             orange.assertIsSelected()
             brown.assertIsNotSelected()
             // A cancelled press must never select the card or leave it compressed.
-            brown.performScrollTo()
             brown.performTouchInput { down(center) }
             compose.mainClock.advanceTimeBy(120)
             brown.performTouchInput { cancel() }
