@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 class RestoreOnboardingTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val backups = CareBackups(context)
-    private val folder = Uri.parse("content://org.wastingnotime.catcare.test.backups/tree/root")
+    private val folder = Uri.parse("content://${backupTestPackage}.backups/tree/root")
     private val file = File(context.cacheDir, "onboarding-backup.json")
     private val compose = createAndroidComposeRule<MainActivity>()
     private val fixture = object : ExternalResource() {
@@ -141,7 +141,7 @@ class RestoreOnboardingTest {
 
     private fun grantFolderAccess() {
         context.startActivity(
-            Intent().setClassName("org.wastingnotime.catcare.test", BackupGrantActivity::class.java.name)
+            Intent().setClassName(backupTestPackage, BackupGrantActivity::class.java.name).putExtra("targetPackage", context.packageName)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
         compose.waitUntil(10000) {

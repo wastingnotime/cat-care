@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 
 @Composable
@@ -35,6 +36,7 @@ internal fun CareScreen(
     reveal: String?,
     model: CareViewModel,
     chooseRestoreFile: () -> Unit,
+    takeEntranceScene: () -> Boolean,
 ) {
     val context = LocalContext.current
     val list = rememberLazyListState()
@@ -75,12 +77,19 @@ internal fun CareScreen(
                 .indexOfFirst { it.id == reveal }
                 .takeIf { it >= 0 }
                 ?.let {
-                    list.scrollToItem(it)
+                    list.scrollToItem(it + 1)
                     model.clearReveal()
                 }
     }
     LaunchedEffect(screen, restoreBackupSetup) {
         if (screen == "data" && restoreBackupSetup) list.scrollToItem(0)
+    }
+    val tabScene = if (state.cats.isNotEmpty()) StorybookMoment.forTab(screen) else null
+    LaunchedEffect(tabScene) {
+        if (tabScene != null) {
+            val firstLayout = snapshotFlow { list.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
+            if (firstLayout.none { it.key == "storybook-tab" }) takeEntranceScene()
+        }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -89,10 +98,20 @@ internal fun CareScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (tabScene != null) {
+                val cat = if (tabScene == StorybookMoment.CATS) state.cats.first() else selectedCat ?: state.cats.first()
+                item(key = "storybook-tab") {
+                    StorybookScene(
+                        tabScene, cat.coat, cat.id,
+                        portraits = if (tabScene == StorybookMoment.CATS) state.cats.map { it.coat } else emptyList(),
+                        takePlayback = takeEntranceScene,
+                    )
+                }
+            }
             if (state.cats.isEmpty() && screen in listOf("today", "cats", "notes", "history")) {
                 item {
-                    CareCard {
-                        CatIllustration(Modifier.fillMaxWidth().height(150.dp))
+                    StorybookPanel {
+                        StorybookScene(StorybookMoment.WELCOME, "orange-tabby", screen, takePlayback = takeEntranceScene)
                         Heading(tr(R.string.onboarding_title))
                         Text(tr(R.string.onboarding_body))
                         Primary(tr(R.string.add_first_cat), !busy) { model.openEditor("cat") }
@@ -103,25 +122,45 @@ internal fun CareScreen(
                 }
             } else
                 when (screen) {
+                    "memories" -> memoryBook(state, zone)
                     "today" -> {
                         item(key = "today-summary") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TodayDate(now)
-                                val todayCount = agenda[AgendaSection.TODAY].orEmpty().size
-                                val overdueCount = agenda[AgendaSection.OVERDUE].orEmpty().size
-                                if (todayCount > 0)
-                                    Text(
-                                        quantity(R.plurals.today_care_summary, todayCount),
-                                        style = MaterialTheme.typography.titleLarge,
-                                    )
-                                if (overdueCount > 0)
-                                    Text(quantity(R.plurals.overdue_care_summary, overdueCount), color = Rust)
-                                if (todayCount == 0 && overdueCount == 0)
-                                    CareCard {
-                                        CatIllustration(Modifier.fillMaxWidth().height(96.dp))
-                                        Text(tr(R.string.today_clear), color = Muted)
+                            val todayCount = agenda[AgendaSection.TODAY].orEmpty().size
+                            val overdueCount = agenda[AgendaSection.OVERDUE].orEmpty().size
+                            val cat = featuredCat(state.cats, agenda, now.atZone(zone).toLocalDate())
+                            val stage = remember(state.history, zone) { plantStage(state.history, zone) }
+                            var celebration by rememberSaveable(stage) { mutableIntStateOf(0) }
+                            StorybookPanel {
+                                StorybookScene(
+                                    StorybookMoment.TODAY, cat.coat, cat.id,
+                                    stage = stage, room = storyRoom(cat.id, now.atZone(zone), android.content.res.Resources.getSystem().configuration.locales[0].country),
+                                    takeBloom = { level -> model.takeBloom(level).also { if (it) celebration = level } },
+                                    takePlayback = takeEntranceScene,
+                                )
+                                if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) {
+                                    Text(cat.name, Modifier.testTag("featured-cat"), style = MaterialTheme.typography.titleLarge)
+                                    TodayDate(now)
+                                } else {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(cat.name, Modifier.weight(1f).testTag("featured-cat"), style = MaterialTheme.typography.titleLarge)
+                                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { TodayDate(now) }
                                     }
+                                }
+                                if (state.cats.size > 1 && todayCount + overdueCount > 0) {
+                                    Text(tr(R.string.household_care), color = Muted)
+                                }
+                                if (celebration == stage && stage > 0) {
+                                    Text(milestoneText(stage), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                                    TextButton(onClick = { celebration = 0 }, modifier = Modifier.testTag("dismiss-keepsake")) { Text(tr(R.string.close)) }
+                                }
+                                TodayCareSummary(todayCount, overdueCount)
+                                if (todayCount == 0 && overdueCount == 0) Text(tr(R.string.today_clear), color = Muted)
                             }
+
                         }
                         AgendaSection.entries.forEach { section ->
                             val tasks = agenda[section].orEmpty()
@@ -204,7 +243,6 @@ internal fun CareScreen(
                         if (notes.isEmpty())
                             item {
                                 CareCard {
-                                    CatIllustration(Modifier.fillMaxWidth().height(96.dp))
                                     Text(tr(R.string.no_notes, selectedCat?.name.orEmpty()), color = Muted)
                                 }
                             }
@@ -299,10 +337,18 @@ internal fun CareScreen(
                         if (entry == null) item { Text(tr(R.string.entry_unavailable)) }
                         else {
                             item {
+                                val cat = state.cats.find { it.id == entry.catId }
+                                val moment = StorybookMoment.forRecord(entry.type)
+                                if (moment != null && cat != null) {
+                                    StorybookPanel {
+                                        StorybookScene(moment, cat.coat, entry.id) {
+                                            model.consumeRecordReaction(entry.id)
+                                        }
+                                    }
+                                    Spacer(Modifier.height(12.dp))
+                                }
                                 CareCard {
-                                    state.cats
-                                        .find { it.id == entry.catId }
-                                        ?.let { CardIdentity(it, tr(typeLabel(entry.type))) }
+                                    cat?.let { CardIdentity(it, tr(typeLabel(entry.type))) }
                                     Text(
                                         historyDescriptionText(entry),
                                         style = MaterialTheme.typography.titleMedium,
@@ -368,7 +414,7 @@ internal fun CareScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 CareCard {
-                                    Text("Cat Care", style = MaterialTheme.typography.titleLarge)
+                                    Text(tr(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                                     Text(tr(R.string.about_wnt))
                                     Text(tr(R.string.about_purpose))
                                 }
@@ -437,6 +483,16 @@ internal fun CareScreen(
                         }
                 }
         }
+    }
+}
+
+@Composable
+private fun TodayCareSummary(todayCount: Int, overdueCount: Int) {
+    if (todayCount > 0) {
+        Text(quantity(R.plurals.today_care_summary, todayCount), style = MaterialTheme.typography.titleLarge)
+    }
+    if (overdueCount > 0) {
+        Text(quantity(R.plurals.overdue_care_summary, overdueCount), color = Rust)
     }
 }
 

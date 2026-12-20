@@ -9,7 +9,7 @@ import android.os.Bundle;
 public class BackupGrantActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        grantUriPermission("org.wastingnotime.catcare", Uri.parse("content://org.wastingnotime.catcare.test.backups/tree/root"),
+        grantUriPermission(getIntent().getStringExtra("targetPackage"), Uri.parse("content://" + getPackageName() + ".backups/tree/root"),
             Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
             Intent.FLAG_GRANT_PREFIX_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         finish();

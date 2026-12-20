@@ -37,7 +37,10 @@ data class CareMessage(
     val resource: Int,
     val arguments: List<String> = emptyList(),
     val nextDue: String? = null,
+    val completion: CareCompletion? = null,
 )
+
+data class CareCompletion(val taskId: String, val coat: String)
 
 class CareViewModel(
     application: Application,
@@ -53,6 +56,22 @@ class CareViewModel(
     val discardPrompt = saved.getStateFlow("discardPrompt", false)
     val reminderPrompt = saved.getStateFlow("reminderPrompt", false)
     val restoreBackupSetup = saved.getStateFlow("restoreBackupSetup", false)
+    private var recordReactionEntry: String? = null
+
+    internal fun consumeRecordReaction(entryId: String): Boolean {
+        if (recordReactionEntry != entryId) return false
+        recordReactionEntry = null
+        return true
+    }
+
+    private var completionReactionTask: String? = null
+
+    internal fun consumeCompletionReaction(taskId: String): Boolean {
+        if (completionReactionTask != taskId) return false
+        completionReactionTask = null
+        return true
+    }
+
     val entryId = saved.getStateFlow("entryId", "")
     val errorField = saved.getStateFlow("errorField", "")
     private val mutableBusy = MutableStateFlow(false)
@@ -68,8 +87,21 @@ class CareViewModel(
         runAction { withContext(Dispatchers.IO) { reload() } }
     }
 
-    private fun reload(completedTaskId: String? = null) {
+    @Volatile private var pendingBloom: Int? = null
+
+    internal fun takeBloom(stage: Int): Boolean {
+        if (pendingBloom != stage) return false
+        pendingBloom = null
+        return true
+    }
+
+    private fun reload(completedTaskId: String? = null, careSaved: Boolean = false) {
         val data = service.snapshot()
+        if (careSaved) {
+            val zone = java.time.ZoneId.systemDefault()
+            val stage = plantStage(data.history, zone)
+            if (stage > plantStage(snapshot.value.history, zone)) pendingBloom = stage
+        }
         mutableSnapshot.value = CareSnapshot(
             data.cats,
             data.tasks,
@@ -139,6 +171,7 @@ class CareViewModel(
 
     fun navigate(route: String) {
         if (route == screen.value) return
+        if (route != "entry") recordReactionEntry = null
         saved["restoreBackupSetup"] = false
         if (route in listOf("today", "cats", "notes", "history")) {
             saved["backStack"] = arrayListOf<String>()
@@ -151,6 +184,7 @@ class CareViewModel(
     }
 
     fun back() {
+        recordReactionEntry = null
         saved["restoreBackupSetup"] = false
         val stack = saved.get<ArrayList<String>>("backStack").orEmpty()
         saved["screen"] = stack.lastOrNull() ?: "today"
@@ -159,6 +193,7 @@ class CareViewModel(
     }
 
     fun openHistoryEntry(id: String) {
+        if (recordReactionEntry != id) recordReactionEntry = null
         saved["entryId"] = id
         navigate("entry")
     }
@@ -193,8 +228,8 @@ class CareViewModel(
         saved["errorField"] = ""
     }
 
-    fun clearMessage() {
-        mutableMessage.value = null
+    fun clearMessage(expected: CareMessage) {
+        mutableMessage.compareAndSet(expected, null)
     }
 
     fun clearReveal() {
@@ -340,17 +375,25 @@ class CareViewModel(
             // A committed mutation must not be resubmitted if refreshing the UI fails.
             saved["draft"] = Bundle()
             saved["draftBaseline"] = null
-            val catId = snapshot.value.tasks.find { it.id == values.getString("target") }?.catId
-                ?: value("cat")
-            val catName = snapshot.value.cats.find { it.id == catId }?.name.orEmpty()
+            if (value("kind") == "delete") pendingBloom = null
+            val targetTask = snapshot.value.tasks.find { it.id == values.getString("target") }
+            val cat = snapshot.value.cats.find { it.id == (targetTask?.catId ?: value("cat")) }
+            val catName = cat?.name.orEmpty()
+            val completion = if (value("kind") == "complete" && targetTask != null && cat != null) {
+                completionReactionTask = targetTask.id
+                CareCompletion(targetTask.id, cat.coat)
+            } else null
             mutableMessage.value = when (value("kind")) {
                 "delete" -> CareMessage(R.string.message_deleted)
-                "complete" -> CareMessage(R.string.message_completed, listOf(catName), result)
+                "complete" -> CareMessage(R.string.message_completed, listOf(catName), result, completion)
                 "record", "observation" -> CareMessage(R.string.message_note_saved, listOf(catName))
                 else -> CareMessage(R.string.message_saved)
             }
             withContext(Dispatchers.IO) {
-                reload(if (value("kind") == "complete") values.getString("target") else null)
+                reload(
+                    if (value("kind") == "complete") values.getString("target") else null,
+                    careSaved = value("kind") in listOf("complete", "record", "observation"),
+                )
             }
             when (value("kind")) {
                 "cat" -> {
@@ -360,6 +403,9 @@ class CareViewModel(
                 }
                 "record", "observation" -> {
                     selectCat(value("cat"))
+                    if (StorybookMoment.forRecord(value("type")) != null) {
+                        recordReactionEntry = result
+                    }
                     openHistoryEntry(result!!)
                 }
                 "comment" -> {
@@ -529,6 +575,7 @@ class CareViewModel(
             return@runAction
         }
         // Replacement committed: close confirmation before refreshing to prevent resubmission.
+        pendingBloom = null
         discardRestore()
         saved["draft"] = Bundle()
         saved["selected"] = ""

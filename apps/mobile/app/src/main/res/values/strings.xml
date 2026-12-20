@@ -344,4 +344,18 @@
     </plurals>
     <string name="privacy_policy">Privacy policy</string>
     <string name="backup_reauthorize">Allow access to the saved folder again to resume automatic backups.</string>
+    <string name="household_care">Care for all cats</string>
+    <string name="memory_book">Memory book</string>
+    <string name="shared_days">Days together</string>
+    <string name="first_page">Your first care entry will appear here.</string>
+    <string name="memory_birth">Birthday</string>
+    <string name="memory_home">Homecoming</string>
+    <string name="memory_first">First care entry</string>
+    <string-array name="care_keepsakes">
+        <item>Our first day of care. A new leaf!</item>
+        <item>3 days of care. A ball of yarn to play with.</item>
+        <item>7 days of care. A cushion by the window.</item>
+        <item>14 days of care. A picture for the wall.</item>
+        <item>30 days of care. A string of lights for our room.</item>
+    </string-array>
 </resources>

@@ -66,6 +66,10 @@ class CareReminderTest {
         val task = store.tasks(cat).single()
         store.saveTask(cat, task, "Exam moved", "Outro", now.plusSeconds(86400).toString(), 0, 0)
         CareReminders.sync(context, now)
+        val deadline = android.os.SystemClock.elapsedRealtime() + 2000
+        while (manager.activeNotifications.isNotEmpty() && android.os.SystemClock.elapsedRealtime() < deadline) {
+            Thread.sleep(20)
+        }
         assertEquals(0, manager.activeNotifications.size)
         assertTrue(CareReminders.preferences(context).getStringSet("sent", emptySet())!!.isEmpty())
         store.transition(store.tasks(cat).single(), "cancelled", "")

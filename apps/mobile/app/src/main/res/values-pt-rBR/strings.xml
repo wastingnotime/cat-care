@@ -352,4 +352,18 @@
     </plurals>
     <string name="privacy_policy">Política de privacidade</string>
     <string name="backup_reauthorize">Autorize o acesso à pasta salva novamente para retomar os backups automáticos.</string>
+    <string name="household_care">Cuidados de todos os gatos</string>
+    <string name="memory_book">Livro de memórias</string>
+    <string name="shared_days">Dias juntos</string>
+    <string name="first_page">O primeiro registro de cuidado vai aparecer aqui.</string>
+    <string name="memory_birth">Nascimento</string>
+    <string name="memory_home">Chegada em casa</string>
+    <string name="memory_first">Primeiro registro de cuidado</string>
+    <string-array name="care_keepsakes">
+        <item>Nosso primeiro dia de cuidado. Uma folha nova!</item>
+        <item>3 dias de cuidado. Um novelo para brincar.</item>
+        <item>7 dias de cuidado. Uma almofada na janela.</item>
+        <item>14 dias de cuidado. Um quadro na parede.</item>
+        <item>30 dias de cuidado. Um fio de luzes para a sala.</item>
+    </string-array>
 </resources>
