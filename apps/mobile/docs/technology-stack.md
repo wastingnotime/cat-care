@@ -26,3 +26,18 @@ Kotlin/Compose decision. Dependency versions are declared in
 
 See [ADR 0004](../../../docs/adr/0004-mobile-navigation-and-backups.md) for
 navigation, local date display and backup/restore decisions.
+
+## Google Play performance constraints
+
+Evaluate the impact of new dependencies on release DEX size and the impact of
+image-heavy screens and background work on memory. Keep R8 and resource
+shrinking enabled for Play releases. Verify DEX size in App Bundle Explorer
+and monitor P90 anonymous RSS plus swap and bitmap memory in Android vitals
+for phones and tablets. Use the published limits for the applicable device
+and app state when investigating memory usage.
+
+Beginning February 15, 2027, Play requires apps above 10 MB of DEX to meet
+25% coverage for the applicable optimization, shrinking, and obfuscation
+metrics. The optimized Cat Care 0.1.6 internal bundle measured 2.42 MB of
+uncompressed DEX. [Google Play product requirements](https://support.google.com/googleplay/android-developer/answer/18852573?hl=en)
+· [Cat Care release evidence](../../../runs/google-play-internal-2026-11-26/evidence.md)
