@@ -41,3 +41,26 @@ internal fun careAgenda(
 internal fun historyDay(entry: CareStore.History, zone: ZoneId): LocalDate =
     historySourceDate(entry.details)?.let(LocalDate::parse)
         ?: Instant.parse(entry.at).atZone(zone).toLocalDate()
+
+internal fun featuredCat(
+    cats: List<CareStore.Cat>,
+    agenda: Map<AgendaSection, List<CareStore.Task>>,
+    day: LocalDate,
+): CareStore.Cat {
+    for (section in listOf(AgendaSection.OVERDUE, AgendaSection.TODAY, AgendaSection.UPCOMING)) {
+        val next = agenda[section]?.firstOrNull() ?: continue
+        cats.firstOrNull { it.id == next.catId }?.let { return it }
+    }
+    return cats[Math.floorMod(day.toEpochDay(), cats.size.toLong()).toInt()]
+}
+
+internal val careMilestones = listOf(1, 3, 7, 14, 30)
+
+internal fun careDays(entries: Sequence<CareStore.History>, zone: ZoneId) =
+    entries.filter { it.type == "completed" || it.type in RecordTypes }
+        .map { historyDay(it, zone) }.distinct()
+
+internal fun plantStage(history: Map<String, List<CareStore.History>>, zone: ZoneId): Int {
+    val days = careDays(history.values.asSequence().flatten(), zone).take(careMilestones.last()).count()
+    return careMilestones.count { days >= it }
+}

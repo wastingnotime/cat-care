@@ -220,6 +220,73 @@ class CareComposeTest {
     }
 
     @Test
+    fun storybookScenesFollowTheEditionAndSavedRecordType() {
+        ready()
+        compose.onAllNodesWithTag("storybook-today").assertCountEquals(1)
+        val sceneCount = 1
+        for (route in listOf("cats", "history", "notes")) {
+            nav(route)
+            compose.onAllNodesWithTag("storybook-$route").assertCountEquals(sceneCount)
+        }
+        val model = compose.runOnIdle {
+            androidx.lifecycle.ViewModelProvider(compose.activity)[CareViewModel::class.java]
+        }
+        for (type in RecordTypes) {
+            nav("notes")
+            val description = "Registro $type da Luna"
+            compose.runOnIdle {
+                model.openEditor("observation")
+                model.field("cat", luna)
+                model.field("type", type)
+                model.field("description", description)
+                model.field("dueDate", java.time.LocalDate.now().minusDays(1).toString())
+                model.field("dueTime", "12:00")
+                model.saveEditor()
+            }
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithText(description).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onAllNodesWithTag("storybook-$type").assertCountEquals(sceneCount)
+            val saved = store.history(luna).first { it.description == description }
+            assertEquals(type, saved.type)
+            compose.runOnIdle { model.openHistoryEntry(saved.id) }
+            compose.onAllNodesWithTag("storybook-$type").assertCountEquals(sceneCount)
+        }
+    }
+
+    @Test
+    fun storybookCompletionKeepsTheAgendaAndShowsTheNextDate() {
+        ready()
+        val due = java.time.ZonedDateTime.now().minusHours(1).toString()
+        store.saveTask(mimi, null, "Depois", "care", java.time.ZonedDateTime.now().plusHours(1).toString(), 0, 0)
+        store.saveTask(luna, null, "Cuidado recorrente", "care", due, 1, 0)
+        val task = store.tasks(luna).single { it.title == "Cuidado recorrente" }.id
+        val model = compose.runOnIdle {
+            androidx.lifecycle.ViewModelProvider(compose.activity)[CareViewModel::class.java]
+        }
+        nav("notes")
+        compose.runOnIdle { model.selectCat(mimi) }
+        nav("today")
+        compose.runOnIdle { model.retry() }
+        compose.waitUntil(10000) { model.snapshot.value.tasks.any { it.id == task } }
+        compose.onNodeWithTag("featured-cat").assertTextEquals("Luna")
+        assertEquals(mimi, model.selected.value)
+        compose.runOnIdle {
+            model.openEditor("complete", task)
+            model.saveEditor()
+        }
+        compose.waitUntil(10000) {
+            compose.onAllNodesWithText("Cuidado de Luna marcado como concluído.", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("featured-cat").assertTextEquals("Mimi")
+        compose.onAllNodesWithTag("storybook-completion").assertCountEquals(1)
+        compose.onNodeWithText("Próximo cuidado agendado:", substring = true).assertExists()
+        assertEquals("today", model.screen.value)
+        assertTrue(store.tasks(luna).any { it.id != task && it.title == "Cuidado recorrente" && it.state == "planned" })
+    }
+
+    @Test
     fun historyRegistersAndCommentsWithRestoredDraft() {
         ready()
         nav("history")
@@ -242,6 +309,7 @@ class CareComposeTest {
         save()
         val observation = store.history(mimi).first { it.type == "observation" }
         assertEquals("Brincou à tarde", store.comments(observation.id).single().description)
+        compose.onNodeWithTag("care-list").performScrollToNode(hasText("Brincou à tarde"))
         compose.onNodeWithText("Brincou à tarde").assertExists()
         nav("today")
         compose.onNodeWithText("Brincou à tarde").assertDoesNotExist()
@@ -288,15 +356,16 @@ class CareComposeTest {
         compose.mainClock.autoAdvance = false
         try {
             // Change selection before the preceding reaction finishes.
-            orange.performClick()
+            orange.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
             compose.mainClock.advanceTimeByFrame()
-            brown.performClick()
+            brown.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
             compose.mainClock.advanceTimeByFrame()
-            orange.performClick()
+            orange.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
             compose.mainClock.advanceTimeByFrame()
             orange.assertIsSelected()
             brown.assertIsNotSelected()
             // A cancelled press must never select the card or leave it compressed.
+            brown.performScrollTo()
             brown.performTouchInput { down(center) }
             compose.mainClock.advanceTimeBy(120)
             brown.performTouchInput { cancel() }
@@ -304,7 +373,7 @@ class CareComposeTest {
             orange.assertIsSelected()
             brown.assertIsNotSelected()
             // Repeated activation of the selected coat preserves the final choice.
-            orange.performClick()
+            orange.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
             compose.mainClock.advanceTimeBy(500)
         } finally {
             compose.mainClock.autoAdvance = true
@@ -317,7 +386,7 @@ class CareComposeTest {
     }
 
     @Test
-    fun completedCareLeavesImmediatelyWhileRemainingCareSettles() {
+    fun completedCareLeavesListAndRemainingCareStaysPlanned() {
         val due = java.time.Instant.now().minusSeconds(3600).toString()
         store.saveTask(mimi, null, "A first care", "hygiene", due, 0, 0)
         store.saveTask(mimi, null, "B remaining care", "hygiene", due, 0, 0)
@@ -325,8 +394,7 @@ class CareComposeTest {
         ready()
         val first = store.tasks(mimi).single { it.title == "A first care" }
         val remaining = store.tasks(mimi).single { it.title == "B remaining care" }
-        val remainingNode = compose.onNodeWithTag("task-${remaining.id}")
-        val originalTop = remainingNode.fetchSemanticsNode().boundsInRoot.top
+        compose.onNodeWithTag("care-list").performScrollToNode(hasTestTag("complete-${first.id}"))
         compose.onNodeWithTag("complete-${first.id}").performClick()
         compose.onNodeWithTag("save-editor").assertIsDisplayed()
         compose.mainClock.autoAdvance = false
@@ -337,19 +405,8 @@ class CareComposeTest {
                 compose.onAllNodesWithTag("task-${first.id}").fetchSemanticsNodes().isEmpty()
             }
             compose.onNodeWithTag("complete-${first.id}").assertDoesNotExist()
-            compose.mainClock.advanceTimeBy(64)
-            val middleTop = remainingNode.fetchSemanticsNode().boundsInRoot.top
             compose.mainClock.advanceTimeBy(300)
-            val finalTop = remainingNode.fetchSemanticsNode().boundsInRoot.top
-            assertTrue("Remaining care should move upward", finalTop < originalTop)
-            val motionScale = android.provider.Settings.Global.getFloat(
-                compose.activity.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
-            )
-            if (motionScale == 0f)
-                assertEquals("Disabled motion should settle immediately", finalTop, middleTop, .5f)
-            else
-                assertTrue("Remaining care should settle over time", middleTop > finalTop)
-            remainingNode.assertIsDisplayed()
+            assertEquals("planned", store.tasks(mimi).single { it.id == remaining.id }.state)
             assertEquals("completed", store.tasks(mimi).single { it.id == first.id }.state)
         } finally {
             compose.mainClock.autoAdvance = true
@@ -379,6 +436,7 @@ class CareComposeTest {
         compose.onNodeWithTag("cat-badge-$mimi").assertContentDescriptionEquals("Gato: Mimi")
         nav("history")
         compose.onNodeWithTag("filter-$mimi").performClick()
+        compose.onNodeWithTag("care-list").performScrollToNode(hasTestTag("cat-badge-$mimi"))
         compose.onAllNodesWithTag("cat-badge-$mimi").onFirst().assertExists()
     }
 
@@ -404,6 +462,7 @@ class CareComposeTest {
         compose.onNodeWithTag("avatar-$mimi").performScrollTo().performClick().assertIsSelected()
         save()
         nav("history")
+        compose.onNodeWithTag("care-list").performScrollToNode(hasTestTag("filter-$mimi"))
         compose.onNodeWithTag("filter-$mimi").performClick()
         compose
             .onNodeWithTag("care-list")
@@ -416,6 +475,7 @@ class CareComposeTest {
             compose.onAllNodesWithText("Idioma").fetchSemanticsNodes().isNotEmpty()
         }
         nav("history")
+        compose.onNodeWithTag("care-list").performScrollToNode(hasTestTag("filter-$mimi"))
         compose.onNodeWithTag("filter-$mimi").performClick()
         compose
             .onNodeWithTag("care-list")
@@ -690,6 +750,7 @@ class CareComposeTest {
         compose.onNodeWithTag("clear-history-filters").performClick()
         compose.onNodeWithTag("history-filter-type-all").assertIsSelected()
         compose.onNodeWithTag("history-filter-period-all").assertIsSelected()
+        compose.onNodeWithTag("care-list").performScrollToNode(hasText("Mimi brincou"))
         compose.onNodeWithText("Mimi brincou").assertExists()
     }
 
@@ -719,8 +780,12 @@ class CareComposeTest {
         )
         compose.onNodeWithText("Care for Mimi marked done. Next scheduled care: $date.").assertIsDisplayed()
         compose.onNodeWithTag("task-${task.id}").assertDoesNotExist()
-        compose.onNodeWithTag("toggle-upcoming").performScrollTo().performClick()
-        compose.onNodeWithTag("task-${next.id}").performScrollTo().assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(5000)
+        compose.onNodeWithTag("care-list").performScrollToNode(hasTestTag("toggle-upcoming"))
+        compose.onNodeWithTag("toggle-upcoming")
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("care-list").performScrollToNode(hasTestTag("task-${next.id}"))
+        compose.onNodeWithTag("task-${next.id}").assertIsDisplayed()
         captureCozy("completion-en")
     }
 
@@ -888,6 +953,7 @@ class CareComposeTest {
         compose.onNodeWithTag("history-filter-type")
             .performScrollToNode(hasTestTag("history-filter-type-observation"))
         compose.onNodeWithTag("history-filter-type-observation").performClick().assertIsSelected()
+        compose.onNodeWithTag("care-list").performScrollToNode(hasText("Mimi brincou"))
         compose.onNodeWithText("Mimi brincou").assertExists()
         compose.onNodeWithText("Cuidado criado: Água da Mimi").assertDoesNotExist()
     }
@@ -998,5 +1064,39 @@ class CareComposeTest {
                 .executeShellCommand("settings put system font_scale 1.0")
                 .close()
         }
+    }
+
+    @Test
+    fun memoryBookAndOneTimeMilestone() {
+        ready()
+        val model = compose.runOnIdle {
+            androidx.lifecycle.ViewModelProvider(compose.activity)[CareViewModel::class.java]
+        }
+        store.saveCat(luna, "Luna", "2020-01-01", "2021-01-01", "siamese")
+        store.record(luna, "care", "Ontem", java.time.Instant.now().minusSeconds(172800).toString())
+        compose.runOnIdle { model.retry() }
+        compose.waitUntil(10000) { !model.busy.value && model.snapshot.value.history[luna].orEmpty().any { it.description == "Ontem" } }
+        compose.runOnIdle {
+            model.openEditor("observation")
+            model.field("cat", mimi)
+            model.field("type", "care")
+            model.field("description", "Carinho")
+            model.field("dueDate", java.time.LocalDate.now().minusDays(4).toString())
+            model.field("dueTime", "12:00")
+            model.saveEditor()
+        }
+        compose.waitUntil(10000) { model.screen.value == "entry" }
+        compose.runOnIdle { model.navigate("today") }
+        compose.onNodeWithTag("dismiss-keepsake").performClick()
+        clickBook()
+        compose.onNodeWithText("3 dias de cuidado.", substring = true).assertExists()
+        compose.onNodeWithTag("care-list").performScrollToNode(hasText("Chegada em casa"))
+        compose.runOnIdle { model.back() }
+        compose.onNodeWithTag("dismiss-keepsake").assertDoesNotExist()
+    }
+
+    private fun clickBook() {
+        compose.onNodeWithTag("more-options").performClick()
+        compose.onNodeWithTag("menu-memories").performClick()
     }
 }

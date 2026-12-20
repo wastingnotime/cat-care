@@ -216,3 +216,11 @@ selecting the same folder preserves the restored last-success timestamp.
   continue monitoring Play Console and reassess if Google issues an
   app-specific requirement. [ANPD guidance and timeline](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-publica-guia-sobre-mecanismos-de-afericao-de-idade-e-estende-prazo-para-plataformas-se-adaptarem-a-implantacao-dessas-solucoes)
   · [Google Play requirements for Brazil](https://support.google.com/googleplay/android-developer/answer/6223646?hl=pt-br)
+
+## Moving from Cat Care Deluxe
+
+Cat Care includes Deluxe's illustrated scenes and Memory Book in the free
+Android app. To transfer records, export a full backup from Deluxe and open
+the backup in Cat Care using Data → Restore. Restore replaces Cat Care's
+records and settings. Export a backup from Cat Care first if it already
+contains data. Select the backup folder again to grant Cat Care access.

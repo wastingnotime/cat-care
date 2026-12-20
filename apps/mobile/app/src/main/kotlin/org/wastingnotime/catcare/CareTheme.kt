@@ -111,7 +111,7 @@ internal fun CareTheme(content: @Composable () -> Unit) {
                 )
         activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = storybookColors(dark, scheme), content = content)
 }
 
 @Composable

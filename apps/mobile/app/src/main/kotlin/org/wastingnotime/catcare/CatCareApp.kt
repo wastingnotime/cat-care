@@ -49,6 +49,15 @@ private val destinations =
         Destination("history", R.string.nav_history, R.drawable.ic_nav_history),
     )
 
+private data class StorybookCompletionVisuals(
+    override val message: String,
+    val completion: CareCompletion,
+) : SnackbarVisuals {
+    override val actionLabel: String? = null
+    override val withDismissAction = true
+    override val duration = SnackbarDuration.Long
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatCareApp(model: CareViewModel) {
@@ -62,6 +71,21 @@ fun CatCareApp(model: CareViewModel) {
     val reveal by model.reveal.collectAsStateWithLifecycle()
     val reminderPrompt by model.reminderPrompt.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    var storybookOpened by rememberSaveable { mutableStateOf(false) }
+    var pendingStoryTab by remember { mutableStateOf<String?>(null) }
+    val navigateTab: (String) -> Unit = { route ->
+        if (route != screen) {
+            pendingStoryTab = route.takeIf { StorybookMoment.forTab(it) != null }
+            model.navigate(route)
+        }
+    }
+    LaunchedEffect(screen) {
+        if (pendingStoryTab != screen) pendingStoryTab = null
+        val confirmation = snackbar.currentSnackbarData
+        if (screen != "today" && confirmation?.visuals is StorybookCompletionVisuals) {
+            confirmation.dismiss()
+        }
+    }
     val screenStates = rememberSaveableStateHolder()
     var more by remember { mutableStateOf(false) }
     val export =
@@ -82,15 +106,18 @@ fun CatCareApp(model: CareViewModel) {
             model.field("kind", "export-unavailable")
         }
     }
-    val messageText = message?.let {
+    val shownMessage = message
+    val messageText = shownMessage?.let {
         val text = tr(it.resource, *it.arguments.toTypedArray())
         if (it.nextDue.isNullOrEmpty()) text
         else text + " " + tr(R.string.next_care_scheduled, localMoment(it.nextDue))
     }
-    LaunchedEffect(messageText) {
+    val completion = shownMessage?.completion
+    LaunchedEffect(messageText, completion) {
         messageText?.let {
-            snackbar.showSnackbar(it)
-            model.clearMessage()
+            if (completion == null) snackbar.showSnackbar(it)
+            else snackbar.showSnackbar(StorybookCompletionVisuals(it, completion))
+            shownMessage?.let(model::clearMessage)
         }
     }
     val primary = screen in listOf("today", "cats", "notes", "history")
@@ -106,6 +133,7 @@ fun CatCareApp(model: CareViewModel) {
                     "notes" -> R.string.nav_notes
                     "history" -> R.string.nav_history
                     "entry" -> if (state.history.values.flatten().find { it.id == model.entryId.value }?.type in RecordTypes) R.string.observation_details else R.string.entry_details
+                    "memories" -> R.string.memory_book
                     "data" -> R.string.nav_data
                     "settings" -> R.string.settings
                     "about" -> R.string.about
@@ -140,6 +168,7 @@ fun CatCareApp(model: CareViewModel) {
                             }
                             DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
                                 listOf(
+                                        "memories" to R.string.memory_book,
                                         "data" to R.string.nav_data,
                                         "settings" to R.string.settings,
                                         "about" to R.string.about,
@@ -170,7 +199,7 @@ fun CatCareApp(model: CareViewModel) {
                         destinations.forEach { destination ->
                             NavigationBarItem(
                                 selected = screen == destination.route,
-                                onClick = { model.navigate(destination.route) },
+                                onClick = { navigateTab(destination.route) },
                                 icon = {
                                     Icon(
                                         painterResource(destination.icon),
@@ -210,7 +239,33 @@ fun CatCareApp(model: CareViewModel) {
                         )
                     }
             },
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = {
+                SnackbarHost(snackbar) { data ->
+                    val story = data.visuals as? StorybookCompletionVisuals
+                    if (story == null) Snackbar(data)
+                    else Surface(
+                        modifier = Modifier.padding(horizontal = 12.dp).widthIn(max = 480.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = Ink,
+                        shadowElevation = 6.dp,
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            StorybookScene(StorybookMoment.COMPLETION, story.completion.coat, story.completion.taskId) {
+                                model.consumeCompletionReaction(story.completion.taskId)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(story.message, Modifier.weight(1f))
+                                TextButton(onClick = data::dismiss) { Text(tr(R.string.close)) }
+                            }
+                        }
+                    }
+                }
+            },
         ) { insets ->
             Row(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
                 if (primary && wide)
@@ -218,7 +273,7 @@ fun CatCareApp(model: CareViewModel) {
                         destinations.forEach { destination ->
                             NavigationRailItem(
                                 selected = screen == destination.route,
-                                onClick = { model.navigate(destination.route) },
+                                onClick = { navigateTab(destination.route) },
                                 icon = { Icon(painterResource(destination.icon), null) },
                                 label = { Text(tr(destination.label)) },
                                 modifier = Modifier.testTag("nav-${destination.route}"),
@@ -236,7 +291,19 @@ fun CatCareApp(model: CareViewModel) {
                     }
                     if (state.loaded)
                         screenStates.SaveableStateProvider(screen) {
-                            CareScreen(screen, selected, state, busy, reveal, model, chooseRestoreFile)
+                            CareScreen(screen, selected, state, busy, reveal, model, chooseRestoreFile) {
+                                when {
+                                    screen == "today" && !storybookOpened -> {
+                                        storybookOpened = true
+                                        true
+                                    }
+                                    pendingStoryTab == screen -> {
+                                        pendingStoryTab = null
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            }
                         }
                 }
             }

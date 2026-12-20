@@ -11,16 +11,19 @@ import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
 
+internal val backupTestPackage: String
+    get() = InstrumentationRegistry.getInstrumentation().context.packageName
+
 @RunWith(AndroidJUnit4::class)
 class CareBackupTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val backups = CareBackups(context)
-    private val uri = Uri.parse("content://org.wastingnotime.catcare.test.backups/tree/root")
+    private val uri = Uri.parse("content://${backupTestPackage}.backups/tree/root")
     private lateinit var folder: DocumentFile
 
     @Before fun setup() {
         backups.disable()
-        context.startActivity(Intent().setClassName("org.wastingnotime.catcare.test", BackupGrantActivity::class.java.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent().setClassName(backupTestPackage, BackupGrantActivity::class.java.name).putExtra("targetPackage", context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val deadline = System.currentTimeMillis() + 5000
         while (context.checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             check(System.currentTimeMillis() < deadline)
@@ -82,7 +85,11 @@ class CareBackupTest {
     @Test fun automaticCopiesAreRestorableAndKeepSevenWithoutDeletingUnrelatedFiles() {
         assertTrue(context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission && it.isWritePermission })
         val unrelated = requireNotNull(folder.createFile("application/json", "owner-notes.json"))
+        val otherPrefix = "cat-care-deluxe"
+        val otherBackup = requireNotNull(folder.createFile("application/json",
+            "$otherPrefix-auto-20000101-000000-000-00000000-0000-0000-0000-000000000000.json"))
         repeat(8) { backups.write() }
+        assertTrue(otherBackup.exists())
         val completed = folder.listFiles().filter { it.name?.startsWith("cat-care-auto-") == true }
         assertEquals(7, completed.size)
         assertTrue(unrelated.exists())
@@ -96,7 +103,7 @@ class CareBackupTest {
         val scheduler = context.getSystemService(android.app.job.JobScheduler::class.java)
         assertTrue(scheduler.allPendingJobs.any { it.service.className == CareBackupJob::class.java.name && it.isPersisted && it.isPeriodic })
         val previousSuccess = backups.status().lastSuccess
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("cmd jobscheduler run -f org.wastingnotime.catcare 23001").use { descriptor ->
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("cmd jobscheduler run -f ${context.packageName} 23001").use { descriptor ->
             android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readText() }
         }
         val deadline = System.currentTimeMillis() + 10000
@@ -112,11 +119,15 @@ class CareBackupTest {
     @Test fun failedPublishPreservesLastSuccessfulCopyAndReportsFailure() {
         backups.write()
         val success = backups.status().lastSuccess
+        fun completedNames() = folder.listFiles().mapNotNull { it.name }
+            .filter { it.startsWith("cat-care-auto-") }.toSet()
+        val completed = completedNames()
+        assertTrue(completed.isNotEmpty())
         requireNotNull(folder.createFile("text/plain", "reject-rename"))
         assertThrows(Exception::class.java) { backups.write() }
         assertEquals(success, backups.status().lastSuccess)
         assertTrue(backups.status().failed)
-        assertEquals(1, folder.listFiles().count { it.name?.startsWith("cat-care-auto-") == true })
+        assertEquals(completed, completedNames())
         assertEquals(0, folder.listFiles().count { it.name?.startsWith("cat-care-pending-") == true })
     }
 }
