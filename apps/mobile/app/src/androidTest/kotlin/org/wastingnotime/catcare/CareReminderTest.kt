@@ -40,13 +40,22 @@ class CareReminderTest {
         context.deleteDatabase("cat-care.db")
     }
 
+    private fun assertNotificationCount(expected: Int) {
+        // NotificationManager posts and cancels cards asynchronously.
+        val deadline = android.os.SystemClock.elapsedRealtime() + 2000
+        while (manager.activeNotifications.size != expected && android.os.SystemClock.elapsedRealtime() < deadline) {
+            Thread.sleep(20)
+        }
+        assertEquals(expected, manager.activeNotifications.size)
+    }
+
     @Test
     fun nearAndDueDeliverOnceAndMutationsCancelStaleNotifications() {
         val now = Instant.parse("2026-10-24T12:00:00Z")
         val cat = store.saveCat(null, "Mimi", "", "", "calico")
         store.saveTask(cat, null, "Exam", "Outro", now.plusSeconds(1800).toString(), 0, 0)
         CareReminders.sync(context, now)
-        assertEquals(1, manager.activeNotifications.size)
+        assertNotificationCount(1)
         assertTrue(
             manager.activeNotifications
                 .single()
@@ -62,19 +71,15 @@ class CareReminderTest {
         CareReminders.sync(context, now.plusSeconds(1800))
         assertEquals(2, CareReminders.preferences(context).getStringSet("sent", emptySet())!!.size)
         // Near and due update the same card, rather than leaving duplicate notifications.
-        assertEquals(1, manager.activeNotifications.size)
+        assertNotificationCount(1)
         val task = store.tasks(cat).single()
         store.saveTask(cat, task, "Exam moved", "Outro", now.plusSeconds(86400).toString(), 0, 0)
         CareReminders.sync(context, now)
-        val deadline = android.os.SystemClock.elapsedRealtime() + 2000
-        while (manager.activeNotifications.isNotEmpty() && android.os.SystemClock.elapsedRealtime() < deadline) {
-            Thread.sleep(20)
-        }
-        assertEquals(0, manager.activeNotifications.size)
+        assertNotificationCount(0)
         assertTrue(CareReminders.preferences(context).getStringSet("sent", emptySet())!!.isEmpty())
         store.transition(store.tasks(cat).single(), "cancelled", "")
         CareReminders.sync(context, now.plusSeconds(86400))
-        assertEquals(0, manager.activeNotifications.size)
+        assertNotificationCount(0)
     }
 
     @Test
@@ -84,15 +89,15 @@ class CareReminderTest {
         store.saveTask(cat, null, "Water", "Outro", now.minusSeconds(30).toString(), 0, 0)
         CareReminders.preferences(context).edit().putBoolean("enabled", false).commit()
         CareReminders.sync(context, now)
-        assertEquals(0, manager.activeNotifications.size)
+        assertNotificationCount(0)
         CareReminders.preferences(context).edit().putBoolean("enabled", true).commit()
         CareReminders.sync(context, now)
-        assertEquals(1, manager.activeNotifications.size)
+        assertNotificationCount(1)
         val sent = CareReminders.preferences(context).getStringSet("sent", emptySet())!!
         assertEquals(1, sent.size)
         assertTrue(sent.single().endsWith("|due"))
         store.delete(cat)
         CareReminders.sync(context, now)
-        assertEquals(0, manager.activeNotifications.size)
+        assertNotificationCount(0)
     }
 }
