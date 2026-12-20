@@ -205,3 +205,14 @@ reminder preferences and backup folder/status. Version 3 files remain supported
 and leave current settings unchanged. Notification permission is device controlled.
 The backup panel shows the saved folder and requests access again after reinstall;
 selecting the same folder preserves the restored last-success timestamp.
+
+## Google Play follow-up
+
+- [ ] **Brazil ECA Digital review — by March 17, 2027.** Confirm the live
+  Play Console target audience. The [recorded setup](../../runs/google-play-internal-2026-11-11/evidence.md)
+  includes ages 13–15, 16–17, and 18+. Document whether Cat Care’s offline,
+  account-free functionality qualifies as low risk and whether the app needs
+  to receive age signals. If the review supports keeping the current behavior,
+  continue monitoring Play Console and reassess if Google issues an
+  app-specific requirement. [ANPD guidance and timeline](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-publica-guia-sobre-mecanismos-de-afericao-de-idade-e-estende-prazo-para-plataformas-se-adaptarem-a-implantacao-dessas-solucoes)
+  · [Google Play requirements for Brazil](https://support.google.com/googleplay/android-developer/answer/6223646?hl=pt-br)
