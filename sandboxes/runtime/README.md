@@ -43,6 +43,27 @@ To reset a running local API and seed the deterministic fixtures (`Mimi` and
 make reset-seed
 ```
 
+## Try the owner and veterinarian workflows
+
+Use the fixture accounts on the local sign-in screen.
+
+| Workspace | Email | Password |
+| --- | --- | --- |
+| Owner | `owner@cat.care` | `owner` |
+| Veterinarian | `vet@cat.care` | `vet` |
+
+The veterinarian account can switch between its own owner workspace and the
+review workspace. To try an assignment:
+
+1. Sign in as the owner and invite `vet@cat.care` from **Account & data**.
+2. Sign in as the veterinarian and accept the invitation in the review workspace.
+3. Return to the owner account, open a cat profile, and assign Dr. Silva.
+4. Open the veterinarian review workspace to see the assigned cat.
+
+Invitations establish the relationship. Assigning the veterinarian on an
+individual cat profile grants access to that cat. These accounts and sessions
+are for the local demo.
+
 ## Validate
 
 ```bash

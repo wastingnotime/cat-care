@@ -1,5 +1,8 @@
 # ADR 0002: Offline Android application for the owner
 
+The offline boundary still applies. For the current toolchain, reminders, and
+restore behavior, see the [Android guide](../../apps/mobile/README.md).
+
 Status: accepted scope; initial implementation in `apps/mobile/`.
 Date: 2026-10-22 (America/Sao_Paulo).
 

@@ -1,5 +1,9 @@
 # ADR 0005: Daily care agenda and explicit card interactions
 
+This records the original daily-care design and its October amendments. See
+the [Android guide](../../apps/mobile/README.md#data-and-current-limits) for
+today’s workflows and the [Deluxe migration notes](../../apps/mobile/README.md#moving-from-cat-care-deluxe).
+
 Status: accepted, 2026-10-23, following the owner's UX review and implementation request.
 
 Make the daily-care path scannable and its actions visible. Today groups planned care

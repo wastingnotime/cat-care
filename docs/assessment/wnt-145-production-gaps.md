@@ -4,6 +4,10 @@ Assessed 2026-10-16 (America/Sao_Paulo) against
 `3924d52d986e2ccd837746c533b7afd49e1db343`. No runtime implementation changes
 are part of this assessment. [Scope ADR](../adr/0001-owner-mvp.md).
 
+This assessment records the local web/API prototype at the stated revision.
+See the [documentation index](../README.md) for current references for Android,
+the public site, and the other repository surfaces.
+
 ## Architecture at the baseline
 
 | Boundary | Source | Observed behavior |

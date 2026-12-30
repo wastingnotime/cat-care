@@ -1,49 +1,27 @@
 # Cat Care
 
-Cat Care is a calm care companion for individual cat owners.
+Cat Care helps you plan everyday care and keep a history for your cats. The
+Android app works offline without an account. It keeps records, recurring care,
+reminders, and notes on your device, with export and backup restore through
+Android’s file picker. Illustrated scenes and the Memory Book are part of the app.
 
-The [Cat Care site](https://wastingnotime.org/cat-care/) has walkthroughs in
-English and Brazilian Portuguese. See [site development](apps/site/README.md).
+- [Get Cat Care on Google Play](https://play.google.com/store/apps/details?id=org.wastingnotime.catcare)
+- Watch the walkthrough in [English](https://wastingnotime.org/cat-care/) or [Brazilian Portuguese](https://wastingnotime.org/cat-care/pt-br/).
+- [Move your records from Cat Care Deluxe](apps/mobile/README.md#moving-from-cat-care-deluxe) or read the [Android privacy policy](docs/privacy-policy.md).
 
-The Android version works offline and has one actor: the owner.
-Care data is stored on the device; core use requires no server or sign-in.
-Veterinarian workspaces and collaboration are outside its scope. See
-[ADR 0002](docs/adr/0002-offline-owner-android.md) and the
-[Android acceptance contract](contracts/acceptance/android-owner-offline.md).
-The Kotlin/Jetpack Compose application lives in [`apps/mobile/`](apps/mobile/). Build a debug
-APK with `make mobile-apk` (JDK 21 and Android SDK 35 required).
+## What’s in this repository
 
-The domain is being discovered through the repository-owned simulation under
-[`sandboxes/simulation/`](sandboxes/simulation/). The simulation is separate
-from the future production web application and is intended to validate care
-states, transitions, uncertainty, and timelines before implementation.
+| Surface | What it does | Start here |
+| --- | --- | --- |
+| Android app | Kotlin, Jetpack Compose, and SQLite. The owner manages care, records, and backups on the device. | [Build and test Android](apps/mobile/README.md) |
+| Public site | Bilingual landing pages, app walkthroughs, and privacy pages served by a Cloudflare Worker. | [Build and preview the site](apps/site/README.md) |
+| Local web and API demo | A SolidStart client and Go API for trying owner and assigned-veterinarian workflows with fixture accounts. Data lives in memory and resets when the API restarts. | [Run the demo](sandboxes/runtime/README.md) · [Web source guide](apps/web/README.md) · [API source guide](apps/api/README.md) |
+| Domain simulation | A deterministic Python model for testing care states, transitions, and timelines. The released model informs the local prototype. | [Run the simulation](sandboxes/simulation/README.md) |
 
-The released model is materialized as a locally runnable API and web client:
+## Developer quick start
 
-```bash
-make dev
-```
+- **Android** — Run `make mobile-apk` with JDK 21 and Android SDK Platform 36 installed. The [Android build guide](apps/mobile/README.md#build-and-install) covers SDK setup and installation.
+- **Public site** — Run `npm ci` and `npm run build` from the repository root.
+- **Local web and API demo** — Run `make dev` from the repository root, then open [the local web client](http://127.0.0.1:5173). See [runtime setup and demo accounts](sandboxes/runtime/README.md).
 
-Then open `http://127.0.0.1:5173`. The development API uses in-memory state and
-resets when the runtime stops. See [`sandboxes/runtime/`](sandboxes/runtime/)
-for runtime configuration and validation commands.
-
-The logon screen offers a local owner (`owner@cat.care` / `owner`) and a
-dual-role veterinarian (`vet@cat.care` / `vet`). Veterinarians can switch
-between their owner workspace and the role-limited review workspace. This local
-fixture is not production auth.
-
-To connect a veterinarian in the local demo, the owner sends an invitation from
-Account & data to `vet@cat.care`. The veterinarian accepts it in the review
-workspace. The owner can then assign Dr. Silva on an individual cat profile.
-Only assigned cats appear in the veterinarian workspace.
-
-## Owner MVP scope and production status
-
-[ADR 0001](docs/adr/0001-owner-mvp.md) records the earlier owner MVP and preserves
-assigned-veterinarian web continuity. The
-[production evidence register](docs/assessment/wnt-145-production-gaps.md)
-distinguishes the local prototype from unverified external services;
-[acceptance fixtures](contracts/acceptance/owner-mvp.md) define delivery gates.
-ADR 0002 supersedes its cloud-client requirement for Android; the existing
-API/web prototype remains a separate surface.
+Android runs independently of the web/API prototype. The [documentation index](docs/README.md) links to design notes, architecture decisions, contracts, and delivery evidence.

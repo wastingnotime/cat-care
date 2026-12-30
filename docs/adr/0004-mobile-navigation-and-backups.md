@@ -1,5 +1,9 @@
 # ADR 0004: Mobile overflow navigation and user-selected backups
 
+This records the first navigation and backup design. The
+[Android guide](../../apps/mobile/README.md#navigation-backups-and-privacy)
+describes current navigation, the backup format, and settings restore.
+
 Status: accepted, 2026-10-23, following the owner’s requested mobile changes.
 
 ## Decision

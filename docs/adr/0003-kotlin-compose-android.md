@@ -1,5 +1,9 @@
 # ADR 0003: Kotlin and Compose for Android
 
+The versions below describe the original migration. See the
+[current toolchain](../../apps/mobile/README.md#build-and-install) and
+[ADR 0006](0006-wnt-android-identity.md) for the current Android package.
+
 Status: accepted, 2026-10-23. Owner instruction: migrate the Java Android app to
 Kotlin with Jetpack Compose.
 
