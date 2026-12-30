@@ -415,6 +415,7 @@ internal fun CareScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 CareCard {
                                     Text(tr(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                                    Text(tr(R.string.about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
                                     Text(tr(R.string.about_wnt))
                                     Text(tr(R.string.about_purpose))
                                 }

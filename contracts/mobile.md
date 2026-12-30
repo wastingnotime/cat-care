@@ -216,7 +216,7 @@ Back returns to the originating screen. Main-screen scroll/filter state survives
 navigation. A compact activity header names the current screen; Today shows the
 local date and agenda counts. The ellipsis menu opens Data, Settings and About. Data retains scoped export/delete;
 Settings owns language, appearance and reminders. About identifies Wasting No
-Time and explains local storage, no network/analytics/remote crash reporting,
+Time, displays the installed app version, and explains local storage, no network/analytics/remote crash reporting,
 provider-controlled backups/sharing and deletion coverage in both app languages.
 
 Data leads with backup status and last successful time; operational explanation

@@ -47,7 +47,7 @@ unless a scenario explicitly says otherwise. The owner is the sole actor.
 | A33 | Restore a full backup, cancel, recreate preview, then confirm | Counts match file; cancel changes nothing; confirmation survives recreation; confirmed replacement preserves IDs/comments/recurrence and installation settings |
 | A34 | Restore malformed/scoped/new-version/orphaned data or fail insertion | File rejected or transaction rolled back; existing local data remains intact |
 | A35 | Fail publishing a backup or revoke folder access | Failure is visible; prior completed copies and last-success timestamp remain; no partial file is published as completed |
-| A36 | Read About/privacy in both languages | WNT attribution and actual storage, backup/provider, sharing and deletion behavior are explained |
+| A36 | Read About/privacy in both languages | The installed app version is displayed, and WNT attribution and actual storage, backup/provider, sharing and deletion behavior are explained |
 
 Record build revision, device/Android version, clock/timezone, network state,
 actions and observed local state for release evidence. Document timezone and

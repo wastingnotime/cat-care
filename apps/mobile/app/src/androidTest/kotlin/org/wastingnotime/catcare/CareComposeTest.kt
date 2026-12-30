@@ -130,6 +130,7 @@ class CareComposeTest {
         compose.onNodeWithTag("choose-backup-folder").assertExists()
         compose.onNodeWithText("Idioma").assertDoesNotExist()
         nav("about")
+        compose.onNodeWithText("Versão ${BuildConfig.VERSION_NAME}").assertIsDisplayed()
         compose.onNodeWithTag("care-list").performScrollToNode(hasText("Privacidade"))
         compose.onNodeWithText("Privacidade").assertExists()
         compose
@@ -449,6 +450,8 @@ class CareComposeTest {
             compose.onAllNodesWithText("Language").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Language").assertExists()
+        nav("about")
+        compose.onNodeWithText("Version ${BuildConfig.VERSION_NAME}").assertIsDisplayed()
         nav("today")
         click("+ Plan care")
         field("title", "Owner text stays exactly the same")

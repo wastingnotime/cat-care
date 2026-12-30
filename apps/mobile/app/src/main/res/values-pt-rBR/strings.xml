@@ -253,6 +253,10 @@
     <string name="settings">Configurações</string>
     <string name="about">Sobre</string>
     <string name="privacy">Privacidade</string>
+    <string name="reminder_channel">Cuidados agendados</string>
+    <string name="reminder_near">Cuidado próximo · %1$s</string>
+    <string name="reminder_due">Cuidado pendente · %1$s</string>
+    <string name="about_version">Versão %1$s</string>
     <string name="about_wnt">A Wasting No Time (WNT) desenvolve o Cat Care.</string>
     <string name="about_purpose">Planeje os cuidados do dia a dia, guarde a história e tenha tempo para seus gatos. O Cat Care funciona offline, sem conta. Observações não são diagnósticos.</string>
     <string name="privacy_storage">Perfis dos gatos, planos, registros e comentários ficam neste aparelho. O app não tem permissão de internet, anúncios, análise de uso nem envio remoto de falhas. Não recebemos seus dados de cuidado.</string>
